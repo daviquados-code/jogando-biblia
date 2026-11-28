@@ -22,6 +22,11 @@ Para rodar uma aula específica, altere a tag `<script>` no arquivo `index.html`
 <script src="aula1.js"></script>
 ```
 
+## 🌐 Publicação
+
+O jogo é publicado no GitHub Pages a cada atualização da branch `main`:
+[jogar-biblia](https://daviquados-code.github.io/jogando-biblia/).
+
 ---
 
 ## 📖 Versículo do Curso

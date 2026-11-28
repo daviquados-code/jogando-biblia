@@ -269,7 +269,6 @@ class GameScene extends Phaser.Scene {
     this.add.tileSprite(900, 300, this.larguraFase, 600, 'background')
 
     this.criarAnimacoes()
-    this.criarTexturaPlataforma()
     this.criarTexturaRomano()
     this.criarTexturasSaida()
 
@@ -332,22 +331,6 @@ class GameScene extends Phaser.Scene {
       null,
       this
     )
-  }
-
-  criarTexturaPlataforma() {
-    if (this.textures.exists('platform-texture')) return
-
-    const graphics = this.make.graphics({ x: 0, y: 0, add: false })
-    graphics.fillStyle(0x765033)
-    graphics.fillRect(0, 0, 96, 28)
-    graphics.fillStyle(0x4c3525)
-    graphics.fillRect(0, 8, 96, 20)
-    graphics.fillStyle(0x6eaa48)
-    graphics.fillRect(0, 0, 96, 8)
-    graphics.fillStyle(0x9bd05b)
-    graphics.fillRect(0, 0, 96, 3)
-    graphics.generateTexture('platform-texture', 96, 28)
-    graphics.destroy()
   }
 
   criarTexturaRomano() {
@@ -456,10 +439,29 @@ class GameScene extends Phaser.Scene {
     ]
 
     plataformas.forEach(({ x, y, largura, altura }) => {
-      const plataforma = this.plataformas
-        .create(x, y, 'platform-texture')
-        .setDisplaySize(largura, altura)
-      plataforma.refreshBody()
+      const plataforma = this.add.rectangle(
+        x,
+        y,
+        largura,
+        altura,
+        0x4c3525
+      )
+      this.plataformas.add(plataforma)
+
+      this.add.rectangle(
+        x,
+        y - altura / 2 + 4,
+        largura,
+        8,
+        0x6eaa48
+      )
+      this.add.rectangle(
+        x,
+        y - altura / 2 + 1.5,
+        largura,
+        3,
+        0x9bd05b
+      )
     })
   }
 
@@ -541,8 +543,8 @@ class GameScene extends Phaser.Scene {
       botao.on('pointerout', soltar)
     }
 
-    criarBotao(65, 520, 76, '◀', 'left')
-    criarBotao(155, 520, 76, '▶', 'right')
+    criarBotao(65, 520, 76, 'TRÁS', 'left')
+    criarBotao(155, 520, 76, 'FRENTE', 'right')
     criarBotao(625, 520, 84, 'CORRER', 'run')
     criarBotao(735, 520, 92, 'PULAR', 'jump')
 

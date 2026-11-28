@@ -22,6 +22,10 @@ Para rodar uma aula específica, altere a tag `<script>` no arquivo `index.html`
 <script src="aula1.js"></script>
 ```
 
+No computador, use as setas para mover, **Shift** para correr e **Espaço/↑**
+para pular. Em celulares, gire o aparelho para a horizontal e use os botões
+na tela.
+
 ## 🌐 Publicação
 
 O jogo é publicado no GitHub Pages a cada atualização da branch `main`:

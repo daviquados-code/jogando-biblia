@@ -30,12 +30,28 @@ const FRAMES = {
   }
 }
 
+const IS_MOBILE = (() => {
+  const userAgent = navigator.userAgent || ''
+  const hasCoarseTouch = navigator.maxTouchPoints > 0 &&
+    window.matchMedia &&
+    window.matchMedia('(pointer: coarse)').matches
+
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) || hasCoarseTouch
+})()
+
+function configurarTeclado(scene) {
+  if (scene.input.keyboard) {
+    scene.input.keyboard.enabled = !IS_MOBILE
+  }
+}
+
 class HubScene extends Phaser.Scene {
   constructor() {
     super('HubScene')
   }
 
   create() {
+    configurarTeclado(this)
     this.cameras.main.setBackgroundColor('#17352e')
     this.registry.set('moedas', this.registry.get('moedas') || 0)
     this.registry.set('vidas', this.registry.has('vidas') ? this.registry.get('vidas') : 3)
@@ -83,16 +99,25 @@ class HubScene extends Phaser.Scene {
     this.criarBotao(400, 495, 340, 64, 'ENTRAR NA FASE 1', () =>
       this.entrarNaFase()
     )
-    this.add.text(400, 552, '← → mover  |  Shift correr  |  Espaço/↑ pular\nE: usar escudo', {
-      fontSize: '14px',
-      color: '#ffffff'
-    }).setOrigin(0.5)
+    this.add.text(
+      400,
+      552,
+      IS_MOBILE
+        ? 'Use os botões na tela para mover, correr e pular.'
+        : '← → mover  |  Shift correr  |  Espaço/↑ pular\nE: usar escudo',
+      {
+        fontSize: '14px',
+        color: '#ffffff'
+      }
+    ).setOrigin(0.5)
 
     this.atualizarPainel()
-    this.input.keyboard.once('keydown-SPACE', () => this.entrarNaFase())
-    this.input.keyboard.on('keydown-ONE', () => this.comprar('vida'))
-    this.input.keyboard.on('keydown-TWO', () => this.comprar('escudo'))
-    this.input.keyboard.on('keydown-THREE', () => this.comprar('velocidade'))
+    if (!IS_MOBILE) {
+      this.input.keyboard.once('keydown-SPACE', () => this.entrarNaFase())
+      this.input.keyboard.on('keydown-ONE', () => this.comprar('vida'))
+      this.input.keyboard.on('keydown-TWO', () => this.comprar('escudo'))
+      this.input.keyboard.on('keydown-THREE', () => this.comprar('velocidade'))
+    }
   }
 
   criarCompra(x, titulo, descricao, preco, acao) {
@@ -240,6 +265,7 @@ class GameScene extends Phaser.Scene {
   }
 
   create() {
+    configurarTeclado(this)
     this.add.tileSprite(900, 300, this.larguraFase, 600, 'background')
 
     this.criarAnimacoes()
@@ -261,19 +287,28 @@ class GameScene extends Phaser.Scene {
 
     this.player.play('idle')
 
-    this.cursors = this.input.keyboard.createCursorKeys()
-
-    this.shift = this.input.keyboard.addKey(
-      Phaser.Input.Keyboard.KeyCodes.SHIFT
-    )
-
-    this.jumpKey = this.input.keyboard.addKey(
-      Phaser.Input.Keyboard.KeyCodes.SPACE
-    )
-    this.shieldKey = this.input.keyboard.addKey(
-      Phaser.Input.Keyboard.KeyCodes.E
-    )
     this.habilidades = this.registry.get('habilidades')
+    this.mobileControls = {
+      left: new Set(),
+      right: new Set(),
+      run: new Set(),
+      jump: new Set()
+    }
+
+    if (IS_MOBILE) {
+      this.criarControlesMoveis()
+    } else {
+      this.cursors = this.input.keyboard.createCursorKeys()
+      this.shift = this.input.keyboard.addKey(
+        Phaser.Input.Keyboard.KeyCodes.SHIFT
+      )
+      this.jumpKey = this.input.keyboard.addKey(
+        Phaser.Input.Keyboard.KeyCodes.SPACE
+      )
+      this.shieldKey = this.input.keyboard.addKey(
+        Phaser.Input.Keyboard.KeyCodes.E
+      )
+    }
 
     this.itens = this.physics.add.group()
     this.inimigos = this.physics.add.group()
@@ -465,6 +500,57 @@ class GameScene extends Phaser.Scene {
     }).setScrollFactor(0)
   }
 
+  criarControlesMoveis() {
+    const criarBotao = (x, y, tamanho, texto, acao) => {
+      const raio = tamanho / 2
+      const botao = this.add.container(x, y, [
+        this.add.circle(0, 0, raio, 0x17352e, 0.72)
+          .setStrokeStyle(3, 0xffe08a, 0.9),
+        this.add.text(0, 0, texto, {
+          fontSize: texto.length > 2 ? '15px' : '28px',
+          color: '#ffffff',
+          fontStyle: 'bold',
+          align: 'center'
+        }).setOrigin(0.5)
+      ])
+
+      botao.setSize(tamanho, tamanho)
+        .setOrigin(0.5)
+        .setInteractive(
+          new Phaser.Geom.Circle(0, 0, raio),
+          Phaser.Geom.Circle.Contains
+        )
+        .setScrollFactor(0)
+        .setDepth(20)
+
+      botao.on('pointerdown', pointer => {
+        if (acao === 'shield') {
+          this.ativarEscudo()
+        } else {
+          this.mobileControls[acao].add(pointer.id)
+        }
+      })
+
+      const soltar = pointer => {
+        if (acao !== 'shield') {
+          this.mobileControls[acao].delete(pointer.id)
+        }
+      }
+      botao.on('pointerup', soltar)
+      botao.on('pointerupoutside', soltar)
+      botao.on('pointerout', soltar)
+    }
+
+    criarBotao(65, 520, 76, '◀', 'left')
+    criarBotao(155, 520, 76, '▶', 'right')
+    criarBotao(625, 520, 84, 'CORRER', 'run')
+    criarBotao(735, 520, 92, 'PULAR', 'jump')
+
+    if (this.habilidades.escudo) {
+      criarBotao(735, 415, 76, 'ESCUDO', 'shield')
+    }
+  }
+
   criarAnimacoes() {
     const criar = (nome, frames, fps, loop = true, spriteKey = 'sheet') => {
       this.anims.create({
@@ -622,7 +708,11 @@ class GameScene extends Phaser.Scene {
     this.playerBottomAnterior = this.player.body.bottom
     this.playerVelocidadeYAnterior = this.player.body.velocity.y
 
-    if (Phaser.Input.Keyboard.JustDown(this.shieldKey) && this.habilidades.escudo) {
+    if (
+      !IS_MOBILE &&
+      Phaser.Input.Keyboard.JustDown(this.shieldKey) &&
+      this.habilidades.escudo
+    ) {
       this.ativarEscudo()
     }
 
@@ -630,7 +720,10 @@ class GameScene extends Phaser.Scene {
 
     if (this.player.superVelocidade) {
       velocidade = 400
-    } else if (this.shift.isDown) {
+    } else if (
+      this.mobileControls.run.size > 0 ||
+      (!IS_MOBILE && this.shift.isDown)
+    ) {
       velocidade = this.habilidades.velocidade ? 300 : 250
     }
 
@@ -638,21 +731,29 @@ class GameScene extends Phaser.Scene {
 
     let moving = false
 
-    if (this.cursors.left.isDown) {
+    if (
+      this.mobileControls.left.size > 0 ||
+      (!IS_MOBILE && this.cursors.left.isDown)
+    ) {
       this.player.setVelocityX(-velocidade)
       this.player.setFlipX(true)
       moving = true
     }
 
-    if (this.cursors.right.isDown) {
+    if (
+      this.mobileControls.right.size > 0 ||
+      (!IS_MOBILE && this.cursors.right.isDown)
+    ) {
       this.player.setVelocityX(velocidade)
       this.player.setFlipX(false)
       moving = true
     }
 
     if (
-      (Phaser.Input.Keyboard.JustDown(this.jumpKey) ||
-        Phaser.Input.Keyboard.JustDown(this.cursors.up)) &&
+      (this.mobileControls.jump.size > 0 ||
+        (!IS_MOBILE &&
+          (Phaser.Input.Keyboard.JustDown(this.jumpKey) ||
+            Phaser.Input.Keyboard.JustDown(this.cursors.up)))) &&
       this.player.body.onFloor()
     ) {
       this.player.setVelocityY(-450)
@@ -661,7 +762,10 @@ class GameScene extends Phaser.Scene {
     if (!this.player.body.onFloor()) {
       this.player.play('idle', true)
     } else if (moving) {
-      if (this.shift.isDown) {
+      if (
+        this.mobileControls.run.size > 0 ||
+        (!IS_MOBILE && this.shift.isDown)
+      ) {
         this.player.play('run', true)
       } else {
         this.player.play('walk', true)
@@ -701,6 +805,7 @@ class WinScene extends Phaser.Scene {
   }
 
   create() {
+    configurarTeclado(this)
     this.cameras.main.setBackgroundColor('#2d5e2d')
 
     this.add.text(250, 180, 'PARABÉNS!', {
@@ -713,14 +818,33 @@ class WinScene extends Phaser.Scene {
       color: '#ffffff'
     })
 
-    this.add.text(120, 420, 'PRESSIONE ESPAÇO PARA VOLTAR AO ACAMPAMENTO', {
-      fontSize: '24px',
-      color: '#ffff00'
-    })
-
-    this.input.keyboard.once('keydown-SPACE', () =>
-      this.scene.start('HubScene')
+    this.add.text(
+      120,
+      420,
+      IS_MOBILE
+        ? 'TOQUE PARA VOLTAR AO ACAMPAMENTO'
+        : 'PRESSIONE ESPAÇO PARA VOLTAR AO ACAMPAMENTO',
+      {
+        fontSize: '24px',
+        color: '#ffff00'
+      }
     )
+
+    if (IS_MOBILE) {
+      const voltar = this.add.rectangle(400, 500, 300, 64, 0x9b6b32)
+        .setStrokeStyle(3, 0xffe08a)
+        .setInteractive()
+      this.add.text(400, 500, 'VOLTAR', {
+        fontSize: '24px',
+        color: '#ffffff',
+        fontStyle: 'bold'
+      }).setOrigin(0.5)
+      voltar.on('pointerdown', () => this.scene.start('HubScene'))
+    } else {
+      this.input.keyboard.once('keydown-SPACE', () =>
+        this.scene.start('HubScene')
+      )
+    }
   }
 }
 
@@ -729,6 +853,15 @@ const config = {
 
   width: 800,
   height: 600,
+
+  input: {
+    activePointers: IS_MOBILE ? 4 : 1
+  },
+
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH
+  },
 
   backgroundColor: '#000000',
 

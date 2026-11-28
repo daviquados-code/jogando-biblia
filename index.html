@@ -2,19 +2,44 @@
 <html lang="pt-br">
   <head>
     <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
     <title>A Jornada de Jesus - Final</title>
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
     <style>
       body {
         margin: 0;
+        overflow: hidden;
+        touch-action: none;
       }
       canvas {
         display: block;
         margin: 0 auto;
+        touch-action: none;
+      }
+      #rotate-message {
+        display: none;
+      }
+      @media (pointer: coarse) and (orientation: portrait) {
+        #rotate-message {
+          position: fixed;
+          inset: 0;
+          z-index: 10;
+          display: grid;
+          place-items: center;
+          padding: 24px;
+          background: #17352e;
+          color: #ffe08a;
+          font: bold 22px sans-serif;
+          text-align: center;
+        }
       }
     </style>
   </head>
   <body>
+    <div id="rotate-message">Gire o celular para jogar na horizontal.</div>
     <!-- Altere o arquivo abaixo para mudar de aula (ex: aula1.js, aula2.js, etc) -->
     <script src="main.js"></script>
   </body>

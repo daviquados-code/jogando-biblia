@@ -87,7 +87,11 @@ class GameScene extends Phaser.Scene {
     if (IS_MOBILE) {
       this.criarControlesMoveis()
     } else {
-      this.cursors = this.input.keyboard.createCursorKeys()
+      this.movementKeys = this.input.keyboard.addKeys({
+        left: Phaser.Input.Keyboard.KeyCodes.A,
+        right: Phaser.Input.Keyboard.KeyCodes.D,
+        jump: Phaser.Input.Keyboard.KeyCodes.W
+      })
       this.shift = this.input.keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.SHIFT
       )
@@ -502,7 +506,7 @@ class GameScene extends Phaser.Scene {
 
     if (
       this.mobileControls.left.size > 0 ||
-      (!IS_MOBILE && this.cursors.left.isDown)
+      (!IS_MOBILE && this.movementKeys.left.isDown)
     ) {
       this.player.setVelocityX(-velocidade)
       this.player.setFlipX(true)
@@ -511,7 +515,7 @@ class GameScene extends Phaser.Scene {
 
     if (
       this.mobileControls.right.size > 0 ||
-      (!IS_MOBILE && this.cursors.right.isDown)
+      (!IS_MOBILE && this.movementKeys.right.isDown)
     ) {
       this.player.setVelocityX(velocidade)
       this.player.setFlipX(false)
@@ -522,7 +526,7 @@ class GameScene extends Phaser.Scene {
       (this.mobileControls.jump.size > 0 ||
         (!IS_MOBILE &&
           (Phaser.Input.Keyboard.JustDown(this.jumpKey) ||
-            Phaser.Input.Keyboard.JustDown(this.cursors.up)))) &&
+            Phaser.Input.Keyboard.JustDown(this.movementKeys.jump)))) &&
       this.player.body.onFloor()
     ) {
       this.player.setVelocityY(-450)

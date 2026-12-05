@@ -17,6 +17,15 @@ Este curso é focado em ensinar **Lógica de Programação** utilizando o motor 
 
 ## 🛠️ Como usar
 
+### Estrutura do código
+
+- `config/`: configuração do Phaser e constantes visuais compartilhadas.
+- `data/`: dados da fase e da loja, separados da lógica.
+- `scenes/`: comportamento das cenas do acampamento, fase principal e vitória.
+- `utils/`: utilitários compartilhados, como detecção de dispositivo.
+- `main.js`: inicialização do jogo.
+- `assets/`: imagens, spritesheets e recursos visuais.
+
 Para rodar uma aula específica, altere a tag `<script>` no arquivo `index.html`:
 ```html
 <script src="aula1.js"></script>

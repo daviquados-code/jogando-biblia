@@ -169,13 +169,13 @@ class HubScene extends Phaser.Scene {
   }
 
   criarPlayerHub() {
-    this.player = this.physics.add.sprite(430, 445, 'idle-sheet', 0)
+    this.player = this.physics.add.sprite(430, 430, 'idle-sheet', 0)
     this.player.setScale(1.35)
+    this.player.body.setSize(22, 55)
     this.player.setCollideWorldBounds(true)
-    this.player.body.setSize(16, 20)
-    this.player.body.setOffset(17, 53)
     this.player.play('idle')
     this.physics.world.setBounds(0, 0, 800, 600)
+    this.physics.world.setBoundsCollision(true, true, true, true)
     this.physics.world.gravity.y = 900
 
     this.solo = this.physics.add.staticGroup()
@@ -368,6 +368,13 @@ class HubScene extends Phaser.Scene {
   update() {
     if (!this.player || !this.player.active) return
 
+    this.player.setVelocityX(
+      this.lojaAberta ? 0 : this.player.body.velocity.x
+    )
+    if (this.player.x < 30) this.player.setX(30)
+    if (this.player.x > 770) this.player.setX(770)
+    if (this.player.y > 520) this.player.setPosition(430, 430)
+
     if (!IS_MOBILE &&
       this.interactKey &&
       Phaser.Input.Keyboard.JustDown(this.interactKey)
@@ -430,8 +437,8 @@ class GameScene extends Phaser.Scene {
 
   init() {
     this.vidas = this.registry.get('vidas')
-    this.larguraFase = 1800
-    this.totalMoedasFase = 24
+    this.larguraFase = 2800
+    this.totalMoedasFase = 39
     this.moedasColetadas = 0
     this.saidaAberta = false
   }
@@ -475,7 +482,13 @@ class GameScene extends Phaser.Scene {
 
   create() {
     configurarTeclado(this)
-    this.add.tileSprite(900, 300, this.larguraFase, 600, 'background')
+    this.add.tileSprite(
+      this.larguraFase / 2,
+      300,
+      this.larguraFase,
+      600,
+      'background'
+    )
 
     this.criarAnimacoes()
     this.criarTexturaRomano()
@@ -644,7 +657,12 @@ class GameScene extends Phaser.Scene {
       { x: 870, y: 430, largura: 175, altura: 28 },
       { x: 1100, y: 350, largura: 155, altura: 28 },
       { x: 1330, y: 275, largura: 170, altura: 28 },
-      { x: 1570, y: 390, largura: 190, altura: 28 }
+      { x: 1570, y: 390, largura: 190, altura: 28 },
+      { x: 1780, y: 510, largura: 210, altura: 28 },
+      { x: 2020, y: 420, largura: 170, altura: 28 },
+      { x: 2250, y: 330, largura: 190, altura: 28 },
+      { x: 2470, y: 450, largura: 180, altura: 28 },
+      { x: 2670, y: 350, largura: 170, altura: 28 }
     ]
 
     plataformas.forEach(({ x, y, largura, altura }) => {
@@ -792,7 +810,12 @@ class GameScene extends Phaser.Scene {
       [1045, 310], [1100, 310], [1155, 310],
       [1275, 235], [1330, 235], [1385, 235],
       [1515, 350], [1570, 350], [1625, 350],
-      [520, 545], [1000, 545], [1450, 545]
+      [520, 545], [1000, 545], [1450, 545],
+      [1725, 470], [1780, 470], [1835, 470],
+      [1965, 380], [2020, 380], [2075, 380],
+      [2195, 290], [2250, 290], [2305, 290],
+      [2410, 410], [2470, 410], [2530, 410],
+      [2615, 310], [2670, 310], [2725, 310]
     ]
 
     posicoesMoedas.forEach(([x, y]) => {
@@ -809,16 +832,27 @@ class GameScene extends Phaser.Scene {
 
   criarInimigos() {
     const guardas = [
-      { x: 320, plataformaY: 585, inicio: 250, fim: 420 },
+      { x: 320, plataformaY: 585, inicio: 250, fim: 420, solo: true },
       { x: 645, plataformaY: 330, inicio: 590, fim: 700 },
       { x: 1100, plataformaY: 350, inicio: 1045, fim: 1155 },
-      { x: 1570, plataformaY: 390, inicio: 1510, fim: 1630 }
+      { x: 1570, plataformaY: 390, inicio: 1510, fim: 1630 },
+      { x: 1780, plataformaY: 510, inicio: 1680, fim: 1880 },
+      { x: 2020, plataformaY: 420, inicio: 1940, fim: 2100 },
+      { x: 2250, plataformaY: 330, inicio: 2155, fim: 2345 },
+      { x: 2470, plataformaY: 450, inicio: 2385, fim: 2560 },
+      { x: 2670, plataformaY: 350, inicio: 2585, fim: 2755 }
     ]
 
     guardas.forEach(({ x, plataformaY, inicio, fim }) => {
-      const inimigo = this.inimigos.create(x, plataformaY - 38, 'roman-guard')
+      const inimigo = this.inimigos.create(
+        x,
+        plataformaY - 49,
+        'roman-guard'
+      )
       inimigo.setScale(1.4)
+      inimigo.setCollideWorldBounds(true)
       inimigo.body.setSize(24, 40)
+      inimigo.body.setOffset(9, 8)
       inimigo.body.setAllowGravity(true)
       inimigo.setVelocityX(70)
       inimigo.setData('inicioPatrulha', inicio)
@@ -992,6 +1026,8 @@ class GameScene extends Phaser.Scene {
       const fim = inimigo.getData('fimPatrulha')
       if (inimigo.x <= inicio) inimigo.setVelocityX(70)
       if (inimigo.x >= fim) inimigo.setVelocityX(-70)
+      if (inimigo.x < inicio) inimigo.setX(inicio)
+      if (inimigo.x > fim) inimigo.setX(fim)
       inimigo.setFlipX(inimigo.body.velocity.x < 0)
     })
   }
